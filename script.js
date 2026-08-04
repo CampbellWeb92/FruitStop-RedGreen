@@ -5,6 +5,15 @@ document.documentElement.classList.add('js');
 const menuToggle = document.querySelector('[data-menu-toggle]');
 const siteNav = document.querySelector('[data-site-nav]');
 const overlay = document.querySelector('[data-mobile-overlay]');
+const callDropdown = document.querySelector('[data-call-dropdown]');
+const callToggle = document.querySelector('[data-call-toggle]');
+const callMenu = document.querySelector('[data-call-menu]');
+
+function setCallDropdown(open) {
+  if (!callDropdown || !callToggle) return;
+  callDropdown.classList.toggle('is-open', open);
+  callToggle.setAttribute('aria-expanded', String(open));
+}
 
 function setMenu(open) {
   if (!menuToggle || !siteNav || !overlay) return;
@@ -13,6 +22,7 @@ function setMenu(open) {
   document.body.classList.toggle('menu-open', open);
   menuToggle.setAttribute('aria-expanded', String(open));
   menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  if (!open) setCallDropdown(false);
 }
 
 menuToggle?.addEventListener('click', () => {
@@ -21,15 +31,51 @@ menuToggle?.addEventListener('click', () => {
 
 overlay?.addEventListener('click', () => setMenu(false));
 
+callToggle?.addEventListener('click', () => {
+  setCallDropdown(callToggle.getAttribute('aria-expanded') !== 'true');
+});
+
+callToggle?.addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowDown') return;
+  event.preventDefault();
+  setCallDropdown(true);
+  callMenu?.querySelector('a')?.focus();
+});
+
+callMenu?.addEventListener('keydown', (event) => {
+  const links = Array.from(callMenu.querySelectorAll('a'));
+  const currentIndex = links.indexOf(document.activeElement);
+
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = (currentIndex + direction + links.length) % links.length;
+    links[nextIndex]?.focus();
+  }
+});
+
+document.addEventListener('click', (event) => {
+  if (callDropdown && !callDropdown.contains(event.target)) setCallDropdown(false);
+});
+
 siteNav?.querySelectorAll('a').forEach((link) => {
   link.addEventListener('click', () => setMenu(false));
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') setMenu(false);
+  if (event.key !== 'Escape') return;
+
+  if (callToggle?.getAttribute('aria-expanded') === 'true') {
+    setCallDropdown(false);
+    callToggle.focus();
+    return;
+  }
+
+  setMenu(false);
 });
 
 window.addEventListener('resize', () => {
+  setCallDropdown(false);
   if (window.innerWidth > 820) setMenu(false);
 });
 
